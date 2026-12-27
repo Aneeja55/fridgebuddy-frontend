@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import {
   Table,
@@ -12,6 +12,7 @@ import {
 } from "react-bootstrap";
 import NotificationsBanner from "./NotificationsBanner";
 import { getCurrentUser } from "../utils/auth";
+import { API_BASE_URL } from "../config";
 
 function ViewIngredients() {
   const [ingredients, setIngredients] = useState([]);
@@ -22,10 +23,11 @@ function ViewIngredients() {
   const userId = user?.id;
 
   // ✅ Fetch ingredients from backend
-  const fetchIngredients = () => {
+  const fetchIngredients = useCallback(() => {
+    if (!userId) return;
     setLoading(true);
     axios
-      .get(`http://localhost:8080/ingredients/${userId}`)
+      .get(`${API_BASE_URL}/ingredients/${userId}`)
       .then((res) => {
         const sorted = res.data.sort(
           (a, b) => new Date(a.expiryDate) - new Date(b.expiryDate)
@@ -34,16 +36,16 @@ function ViewIngredients() {
       })
       .catch((err) => console.error("Error fetching ingredients:", err))
       .finally(() => setLoading(false));
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchIngredients();
-  }, []);
+  }, [fetchIngredients]);
 
   // ✅ Update status
   const updateStatus = (id, status) => {
     axios
-      .put(`http://localhost:8080/ingredients/${id}/status?status=${status}`)
+      .put(`${API_BASE_URL}/ingredients/${id}/status?status=${status}`)
       .then(() => {
         alert(`Ingredient marked as ${status}`);
         fetchIngredients();
@@ -58,7 +60,7 @@ function ViewIngredients() {
   const deleteIngredient = (id, name) => {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
       axios
-        .delete(`http://localhost:8080/ingredients/${id}`)
+        .delete(`${API_BASE_URL}/ingredients/${id}`)
         .then(() => {
           alert(`${name} deleted successfully.`);
           fetchIngredients();

@@ -4,6 +4,7 @@ import { Form, Button, Container, Card, Spinner } from "react-bootstrap";
 import { getCurrentUser } from "../utils/auth";
 import dayjs from "dayjs";
 import { useToast } from "./ToastContext";
+import { API_BASE_URL } from "../config";
 
 function AddIngredientForm() {
   const { showToast } = useToast();
@@ -27,7 +28,7 @@ function AddIngredientForm() {
     e.preventDefault();
     setLoading(true);
     axios
-      .post(`http://localhost:8080/api/ingredients`, ingredient)
+      .post(`${API_BASE_URL}/api/ingredients`, ingredient)
       .then((res) => {
         showToast("✅ Ingredient added successfully!", "success");
         localStorage.setItem("newIngredientId", res.data.id);

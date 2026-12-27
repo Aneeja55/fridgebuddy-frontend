@@ -5,10 +5,12 @@ import axios from "axios";
 import { BellFill } from "react-bootstrap-icons";
 import dayjs from "dayjs";
 import { useToast } from "./ToastContext";
+import { API_BASE_URL } from "../config";
 
 function AppNavbar() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user"));
+  const userId = user?.id;
   const [notifications, setNotifications] = useState([]);
   const { showToast } = useToast();
 
@@ -18,29 +20,33 @@ function AppNavbar() {
     navigate("/login");
   };
 
-  const fetchNotifications = () => {
-    if (!user?.id) return;
-    axios
-      .get(`http://localhost:8080/notifications/${user.id}`)
-      .then((res) => {
-        const unique = [];
-        const seen = new Set();
-        for (const n of res.data) {
-          if (!seen.has(n.message)) {
-            unique.push(n);
-            seen.add(n.message);
-          }
-        }
-        setNotifications(unique);
-      })
-      .catch((err) => console.error("Error fetching notifications:", err));
-  };
-
   useEffect(() => {
+    if (!userId) {
+      setNotifications([]);
+      return;
+    }
+
+    const fetchNotifications = () => {
+      axios
+        .get(`${API_BASE_URL}/notifications/${userId}`)
+        .then((res) => {
+          const unique = [];
+          const seen = new Set();
+          for (const n of res.data) {
+            if (!seen.has(n.message)) {
+              unique.push(n);
+              seen.add(n.message);
+            }
+          }
+          setNotifications(unique);
+        })
+        .catch((err) => console.error("Error fetching notifications:", err));
+    };
+
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
-  }, [user]);
+  }, [userId]);
 
   const handleDismiss = (index) => {
     setNotifications((prev) => prev.filter((_, i) => i !== index));

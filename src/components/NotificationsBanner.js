@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
 import { useToast } from "./ToastContext";
+import { API_BASE_URL } from "../config";
 
 function NotificationsBanner() {
   const storedUser = JSON.parse(localStorage.getItem("user"));
@@ -14,8 +15,7 @@ function NotificationsBanner() {
 
     const fetchNotifications = async () => {
       try {
-        const res = await axios.get(`http://localhost:8080/notifications/${userId}`);
-        const now = dayjs();
+        const res = await axios.get(`${API_BASE_URL}/notifications/${userId}`);
 
         // Group by ingredientId to keep only one message per ingredient
         const latestByIngredient = {};

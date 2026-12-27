@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Form, Button, Card, Container, Spinner } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../components/ToastContext";
+import { API_BASE_URL } from "../config";
 
 function Register() {
   const [user, setUser] = useState({ username: "", password: "" });
@@ -16,7 +17,7 @@ function Register() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await axios.post("http://localhost:8080/api/auth/register", user);
+      const res = await axios.post(`${API_BASE_URL}/api/auth/register`, user);
       showToast(`🎉 User "${res.data.username}" registered successfully!`, "success");
       setTimeout(() => navigate("/login"), 1200);
     } catch {
@@ -47,7 +48,7 @@ function Register() {
         </Form>
         <div className="text-center mt-3">
           <p>
-            Already have an account? <a href="/login">Login here</a>
+            Already have an account? <Link to="/login">Login here</Link>
           </p>
         </div>
       </Card>

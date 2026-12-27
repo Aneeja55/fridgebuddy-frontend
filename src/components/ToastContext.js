@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState } from "react";
-import { Toast, ToastContainer, Button } from "react-bootstrap";
+import React, { createContext, useCallback, useContext, useState } from "react";
+import { Toast, ToastContainer } from "react-bootstrap";
 
 const ToastContext = createContext();
 export const useToast = () => useContext(ToastContext);
@@ -10,22 +10,28 @@ export function ToastProvider({ children }) {
   // generate a robust unique id
   const genId = () => `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
 
+  const removeToast = useCallback(
+    (id) => setToasts((prev) => prev.filter((t) => t.id !== id)),
+    []
+  );
+
   /**
    * showToast(message, variant, allowHtml=false, manualClose=false)
    * - allowHtml: whether `message` contains HTML (we use dangerouslySetInnerHTML)
    * - manualClose: if true, toast will NOT auto-dismiss; user must click ×
    */
-  const showToast = (message, variant = "success", allowHtml = false, manualClose = false) => {
-    const id = genId();
-    setToasts((prev) => [...prev, { id, message, variant, allowHtml, manualClose }]);
+  const showToast = useCallback(
+    (message, variant = "success", allowHtml = false, manualClose = false) => {
+      const id = genId();
+      setToasts((prev) => [...prev, { id, message, variant, allowHtml, manualClose }]);
 
-    if (!manualClose) {
-      // auto remove after 10s
-      setTimeout(() => removeToast(id), 10000);
-    }
-  };
-
-  const removeToast = (id) => setToasts((prev) => prev.filter((t) => t.id !== id));
+      if (!manualClose) {
+        // auto remove after 10s
+        setTimeout(() => removeToast(id), 10000);
+      }
+    },
+    [removeToast]
+  );
 
   return (
     <ToastContext.Provider value={{ showToast }}>

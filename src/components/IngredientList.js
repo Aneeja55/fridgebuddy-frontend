@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import {
   Button,
@@ -9,6 +9,7 @@ import {
   Collapse,
 } from "react-bootstrap";
 import { useToast } from "./ToastContext";
+import { API_BASE_URL } from "../config";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 
@@ -24,21 +25,29 @@ function IngredientList() {
   const [loading, setLoading] = useState(true);
   const [showExpired, setShowExpired] = useState(false); // ✅ For collapsible expired section
 
-  // ✅ Fetch ingredients and notifications
-  useEffect(() => {
-    if (!userId) {
-      showToast("User not found. Please log in again.");
-      return;
-    }
+  // ✅ Auto-mark expired items
+  const handleAutoExpire = useCallback((items) => {
+    const today = dayjs();
+    items.forEach((item) => {
+      const expiry = dayjs(item.expiryDate);
+      if (expiry.isBefore(today) && item.status !== "EXPIRED") {
+        axios
+          .put(
+            `${API_BASE_URL}/api/ingredients/${item.id}/status?status=EXPIRED`
+          )
+          .then(() => console.log(`Auto-marked ${item.name} as expired.`))
+          .catch((err) =>
+            console.error("Failed to auto-mark expired:", err)
+          );
+      }
+    });
+  }, []);
 
-    fetchIngredients();
-    fetchNotifications(); // 🔔 Fetch expiry notifications
-  }, [userId]);
-
-  const fetchIngredients = () => {
+  const fetchIngredients = useCallback(() => {
+    if (!userId) return;
     setLoading(true);
     axios
-      .get(`http://localhost:8080/api/ingredients/${userId}`)
+      .get(`${API_BASE_URL}/api/ingredients/${userId}`)
       .then((res) => {
         const sorted = res.data.sort(
           (a, b) => new Date(a.expiryDate) - new Date(b.expiryDate)
@@ -51,12 +60,17 @@ function IngredientList() {
         showToast("Failed to fetch ingredients.");
       })
       .finally(() => setLoading(false));
-  };
+  }, [userId, handleAutoExpire, showToast]);
 
-  // ✅ Fetch notifications for items expiring soon
-  // ✅ Fetch notifications handled entirely by NotificationsBanner now
-const fetchNotifications = () => {};
+  // ✅ Fetch ingredients
+  useEffect(() => {
+    if (!userId) {
+      showToast("User not found. Please log in again.");
+      return;
+    }
 
+    fetchIngredients();
+  }, [userId, fetchIngredients, showToast]);
 
   // ✅ Highlight new ingredient temporarily
   useEffect(() => {
@@ -68,29 +82,11 @@ const fetchNotifications = () => {};
     }
   }, []);
 
-  // ✅ Auto-mark expired items
-  const handleAutoExpire = (items) => {
-    const today = dayjs();
-    items.forEach((item) => {
-      const expiry = dayjs(item.expiryDate);
-      if (expiry.isBefore(today) && item.status !== "EXPIRED") {
-        axios
-          .put(
-            `http://localhost:8080/api/ingredients/${item.id}/status?status=EXPIRED`
-          )
-          .then(() => console.log(`Auto-marked ${item.name} as expired.`))
-          .catch((err) =>
-            console.error("Failed to auto-mark expired:", err)
-          );
-      }
-    });
-  };
-
   // ✅ Delete handler
   const handleDelete = (id) => {
     if (window.confirm("Are you sure you want to delete this ingredient?")) {
       axios
-        .delete(`http://localhost:8080/api/ingredients/${id}`)
+        .delete(`${API_BASE_URL}/api/ingredients/${id}`)
         .then(() => {
           showToast("Ingredient deleted!","success");
           setIngredients((prev) => prev.filter((i) => i.id !== id));
@@ -102,7 +98,7 @@ const fetchNotifications = () => {};
   // ✅ Mark status (Used / Expired)
   const handleStatusUpdate = (id, status) => {
     axios
-      .put(`http://localhost:8080/api/ingredients/${id}/status?status=${status}`)
+      .put(`${API_BASE_URL}/api/ingredients/${id}/status?status=${status}`)
       .then(() => {
         showToast(`Ingredient marked as ${status}.`,"info");
         setIngredients((prev) =>
